@@ -61,6 +61,7 @@ namespace TP3.Tests.Controllers
             var result = _controller.GetUtilisateurByEmail("notfound@email.com").Result;
             Assert.IsInstanceOfType(result, typeof(NotFoundResult));
         }
+        
 
         [TestMethod]
         public void PostUtilisateur_ModelValidated_CreationOK()
