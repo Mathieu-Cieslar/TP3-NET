@@ -5,7 +5,9 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using TP3.Models.DataManager;
 using TP3.Models.EntityFramework;
+using TP3.Models.Repository;
 
 namespace TP3.Controllers
 {
@@ -13,28 +15,32 @@ namespace TP3.Controllers
     [ApiController]
     public class UtilisateursController : ControllerBase
     {
-        private readonly SeriesDbContext _context;
-
-        public UtilisateursController(SeriesDbContext context)
+        // private readonly dataRepository dataRepository;
+        //private readonly SeriesDbContext _context;
+        private readonly IDataRepository<Utilisateur> dataRepository;
+        public UtilisateursController(IDataRepository<Utilisateur> dataRepo)
         {
-            _context = context;
+            dataRepository = dataRepo;
         }
 
         // GET: api/Utilisateurs
         [HttpGet]
-        [ProducesResponseType(typeof(IEnumerable<Utilisateur>), StatusCodes.Status200OK)]
-        public async Task<ActionResult<IEnumerable<Utilisateur>>> GetUtilisateurs()
+        public async Task<ActionResult<IEnumerable<Utilisateur>>>
+            GetUtilisateurs()
         {
-            return await _context.Utilisateurs.ToListAsync();
+            return dataRepository.GetAll();
         }
 
-        // GET: api/Utilisateurs/GetById/5
-        [HttpGet("GetById/{id}"), ActionName("GetUtilisateurById")]
-        [ProducesResponseType(typeof(Utilisateur), StatusCodes.Status200OK)]
+        // GET: api/Utilisateurs/5
+        [HttpGet]
+        [Route("[action]/{id}")]
+        [ActionName("GetById")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<Utilisateur>> GetUtilisateurById(int id)
         {
-            var utilisateur = await _context.Utilisateurs.FindAsync(id);
+            var utilisateur = dataRepository.GetById(id);
+            // var utilisateur = await _context.Utilisateurs.FindAsync(id);
 
             if (utilisateur == null)
             {
@@ -44,89 +50,90 @@ namespace TP3.Controllers
             return utilisateur;
         }
 
-        // GET: api/Utilisateurs/GetByEmail/email
-        [HttpGet("GetByEmail/{email}"), ActionName("GetUtilisateurByEmail")]
-        [ProducesResponseType(typeof(Utilisateur), StatusCodes.Status200OK)]
+        // GET: api/Utilisateurs/toto@titi.fr
+        [HttpGet]
+        [Route("[action]/{email}")]
+        [ActionName("GetByEmail")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<ActionResult> GetUtilisateurByEmail(string email)
+        public async Task<ActionResult<Utilisateur>> GetUtilisateurByEmail(
+            string email)
         {
-            var utilisateur = await _context.Utilisateurs
-                .FirstOrDefaultAsync(u => u.Mail == email);
+            var utilisateur = dataRepository.GetByString(email);
+            // var utilisateur = await _context.Utilisateurs.FirstOrDefaultAsync(e => e.Mail.ToUpper() == email.ToUpper());
 
             if (utilisateur == null)
             {
                 return NotFound();
             }
 
-            return Ok(utilisateur);
+            return utilisateur;
         }
 
         // PUT: api/Utilisateurs/5
         [HttpPut("{id}")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> PutUtilisateur(int id, Utilisateur utilisateur)
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        public async Task<ActionResult> PutUtilisateur(int id,
+            Utilisateur utilisateur)
         {
             if (id != utilisateur.UtilisateurId)
             {
                 return BadRequest();
             }
 
-            _context.Entry(utilisateur).State = EntityState.Modified;
+            var userToUpdate = dataRepository.GetById(id);
 
-            try
+            if (userToUpdate == null)
             {
-                await _context.SaveChangesAsync();
+                return NotFound();
             }
-            catch (DbUpdateConcurrencyException)
+            else
             {
-                if (!UtilisateurExists(id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
+                dataRepository.Update(userToUpdate.Value, utilisateur);
+                return NoContent();
             }
-
-            return NoContent();
         }
 
         // POST: api/Utilisateurs
         [HttpPost]
-        [ProducesResponseType(typeof(Utilisateur), StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public async Task<ActionResult<Utilisateur>> PostUtilisateur(Utilisateur utilisateur)
+        public async Task<ActionResult<Utilisateur>> PostUtilisateur(
+            Utilisateur utilisateur)
         {
-            _context.Utilisateurs.Add(utilisateur);
-            await _context.SaveChangesAsync();
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
 
-            return CreatedAtAction("GetUtilisateurByID", new { id = utilisateur.UtilisateurId }, utilisateur);
+            dataRepository.Add(utilisateur);
+
+            return CreatedAtAction("GetById",
+                new { id = utilisateur.UtilisateurId },
+                utilisateur); // GetById : nom de l’action
         }
 
         // DELETE: api/Utilisateurs/5
-        // [HttpDelete("{id}")]
-        // [ProducesResponseType(StatusCodes.Status204NoContent)]
-        // [ProducesResponseType(StatusCodes.Status404NotFound)]
-        // public async Task<IActionResult> DeleteUtilisateur(int id)
-        // {
-        //     var utilisateur = await _context.Utilisateurs.FindAsync(id);
-        //     if (utilisateur == null)
-        //     {
-        //         return NotFound();
-        //     }
-        //
-        //     _context.Utilisateurs.Remove(utilisateur);
-        //     await _context.SaveChangesAsync();
-        //
-        //     return NoContent();
-        // }
-
-        private bool UtilisateurExists(int id)
+        [HttpDelete("{id}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<ActionResult> DeleteUtilisateur(int id)
         {
-            return _context.Utilisateurs.Any(e => e.UtilisateurId == id);
+            var utilisateur = dataRepository.GetById(id);
+            if (utilisateur == null)
+            {
+                return NotFound();
+            }
+
+            dataRepository.Delete(utilisateur.Value);
+            return NoContent();
         }
+
+        // private bool UtilisateurExists(int id)
+        // {
+        //     return _context.Utilisateurs.Any(e => e.UtilisateurId == id);
+        // }
     }
 }

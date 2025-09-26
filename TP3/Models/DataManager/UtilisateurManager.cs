@@ -1,0 +1,62 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using TP3.Models.EntityFramework;
+using TP3.Models.Repository;
+
+namespace TP3.Models.DataManager;
+
+public class UtilisateurManager : IDataRepository<Utilisateur>
+{
+    readonly SeriesDbContext? seriesDbContext;
+    public UtilisateurManager() { }
+    public UtilisateurManager(SeriesDbContext context)
+    {
+        seriesDbContext = context;
+    }
+   
+
+public ActionResult<IEnumerable<Utilisateur>>  GetAll()
+{
+    return seriesDbContext.Utilisateurs.ToList();
+}
+
+public ActionResult<Utilisateur> GetById(int id){
+    return seriesDbContext.Utilisateurs.FirstOrDefault(u => u.UtilisateurId == id);
+
+}
+
+
+public ActionResult<Utilisateur> GetByString(string mail)
+{
+    return seriesDbContext.Utilisateurs.FirstOrDefault(u =>
+        u.Mail.ToUpper() == mail.ToUpper());
+}
+
+public void Add(Utilisateur entity){
+    seriesDbContext.Utilisateurs.Add(entity);
+    seriesDbContext.SaveChanges();
+}
+
+    public void Update(Utilisateur utilisateur, Utilisateur entity){
+    seriesDbContext.Entry(utilisateur).State = EntityState.Modified;
+    utilisateur.UtilisateurId = entity.UtilisateurId;
+    utilisateur.Nom = entity.Nom;
+    utilisateur.Prenom = entity.Prenom;
+    utilisateur.Mail = entity.Mail;
+    utilisateur.Rue = entity.Rue;
+    utilisateur.CodePostal = entity.CodePostal;
+    utilisateur.Ville = entity.Ville;
+    utilisateur.Pays = entity.Pays;
+    utilisateur.Latitude = entity.Latitude;
+    utilisateur.Longitude = entity.Longitude;
+    utilisateur.Pwd = entity.Pwd;
+    utilisateur.Mobile = entity.Mobile;
+    utilisateur.NotesUtilisateur = entity.NotesUtilisateur;
+    seriesDbContext.SaveChanges();
+}
+
+    public void Delete(Utilisateur utilisateur){
+    seriesDbContext.Utilisateurs.Remove(utilisateur);
+    seriesDbContext.SaveChanges();
+}
+}

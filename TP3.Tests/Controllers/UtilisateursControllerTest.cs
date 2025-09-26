@@ -5,28 +5,30 @@ using TP3.Models.EntityFramework;
 using Microsoft.AspNetCore.Mvc;
 using System.Linq;
 using System.Collections.Generic;
+using TP3.Models.DataManager;
+using TP3.Models.Repository;
 
 namespace TP3.Tests.Controllers
 {
     [TestClass]
     public class UtilisateursControllerTest
     {
-        private SeriesDbContext _context;
-        private UtilisateursController _controller;
-
+        private UtilisateursController controller;
+        private SeriesDbContext context;
+        private IDataRepository<Utilisateur> dataRepository;
         public UtilisateursControllerTest()
         {
-            var builder = new DbContextOptionsBuilder<SeriesDbContext>()
-                .UseNpgsql("Host=localhost;Database=seriesdb;Username=postgres;Password=postgres"); // Adapter la chaîne
-            _context = new SeriesDbContext(builder.Options);
-            _controller = new UtilisateursController(_context);
+            var builder = new DbContextOptionsBuilder<SeriesDbContext>().UseNpgsql("Host=localhost;Database=seriesdb;Username=postgres;Password=postgres");
+            context = new SeriesDbContext(builder.Options);
+            dataRepository = new UtilisateurManager(context);
+            controller = new UtilisateursController(dataRepository);
         }
 
         [TestMethod]
         public void GetUtilisateurs_ReturnsAll()
         {
-            var expected = _context.Utilisateurs.ToList();
-            var result = _controller.GetUtilisateurs().Result.Value.ToList();
+            var expected =  context.Utilisateurs.ToList();
+            var result = controller.GetUtilisateurs().Result.Value.ToList();
             Assert.AreEqual(expected.Count, result.Count);
             for (int i = 0; i < expected.Count; i++)
                 Assert.AreEqual(expected[i].UtilisateurId, result[i].UtilisateurId);
@@ -35,30 +37,33 @@ namespace TP3.Tests.Controllers
         [TestMethod]
         public void GetUtilisateurById_ExistingId_ReturnsUser()
         {
-            var expected = _context.Utilisateurs.FirstOrDefault();
-            var result = _controller.GetUtilisateurById(expected.UtilisateurId).Result.Value;
+            var expected =  context.Utilisateurs.FirstOrDefault();
+            var result = controller.GetUtilisateurById(expected.UtilisateurId).Result.Value;
             Assert.AreEqual(expected.UtilisateurId, result.UtilisateurId);
         }
 
         [TestMethod]
         public void GetUtilisateurById_NonExistingId_ReturnsNotFound()
         {
-            var result = _controller.GetUtilisateurById(-1).Result.Result;
+            var result = controller.GetUtilisateurById(-1).Result.Result;
             Assert.IsInstanceOfType(result, typeof(NotFoundResult));
         }
 
         [TestMethod]
         public void GetUtilisateurByEmail_ExistingEmail_ReturnsUser()
         {
-            var expected = _context.Utilisateurs.FirstOrDefault();
-            var result = (_controller.GetUtilisateurByEmail(expected.Mail).Result as OkObjectResult).Value as Utilisateur;
+            var expected = context.Utilisateurs.FirstOrDefault();
+            var actionResult = controller.GetUtilisateurByEmail(expected.Mail).Result;
+            var okResult = actionResult.Result as OkObjectResult;
+            var result = okResult.Value as Utilisateur;
             Assert.AreEqual(expected.Mail, result.Mail);
         }
+
 
         [TestMethod]
         public void GetUtilisateurByEmail_NonExistingEmail_ReturnsNotFound()
         {
-            var result = _controller.GetUtilisateurByEmail("notfound@email.com").Result;
+            var result = controller.GetUtilisateurByEmail("notfound@email.com").Result;
             Assert.IsInstanceOfType(result, typeof(NotFoundResult));
         }
 
@@ -81,8 +86,8 @@ namespace TP3.Tests.Controllers
                 Latitude = null,
                 Longitude = null
             };
-            var result = _controller.PostUtilisateur(userAtester).Result;
-            Utilisateur? userRecupere = _context.Utilisateurs.Where(u => u.Mail.ToUpper() == userAtester.Mail.ToUpper()).FirstOrDefault();
+            var result = controller.PostUtilisateur(userAtester).Result;
+            Utilisateur? userRecupere =  context.Utilisateurs.Where(u => u.Mail.ToUpper() == userAtester.Mail.ToUpper()).FirstOrDefault();
             userAtester.UtilisateurId = userRecupere.UtilisateurId;
             Assert.AreEqual(userRecupere, userAtester, "Utilisateurs pas identiques");
         }
