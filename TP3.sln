@@ -1,0 +1,22 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TP3", "TP3\TP3.csproj", "{7D9E84C3-DA1A-4830-9CD8-1B783F6D5A5B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TP3.Tests", "TP3.Tests\TP3.Tests.csproj", "{28AEB1A4-AF28-4036-9BB6-DDF888AF3630}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{7D9E84C3-DA1A-4830-9CD8-1B783F6D5A5B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7D9E84C3-DA1A-4830-9CD8-1B783F6D5A5B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7D9E84C3-DA1A-4830-9CD8-1B783F6D5A5B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7D9E84C3-DA1A-4830-9CD8-1B783F6D5A5B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{28AEB1A4-AF28-4036-9BB6-DDF888AF3630}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{28AEB1A4-AF28-4036-9BB6-DDF888AF3630}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{28AEB1A4-AF28-4036-9BB6-DDF888AF3630}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{28AEB1A4-AF28-4036-9BB6-DDF888AF3630}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
