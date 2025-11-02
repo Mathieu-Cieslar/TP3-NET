@@ -95,7 +95,7 @@ namespace TP3.Tests.Controllers
             userAtester.UtilisateurId = userRecupere.UtilisateurId;
             Assert.AreEqual(userRecupere, userAtester, "Utilisateurs pas identiques");
         }
-    
+
   [TestMethod]
         public void PostUtilisateur_ModelValidated_CreationOK_AvecMoq()
         {
@@ -188,6 +188,50 @@ namespace TP3.Tests.Controllers
 
             // Assert
             Assert.IsInstanceOfType(actionResult, typeof(NoContentResult));
+        }
+
+        [TestMethod]
+        public void PutUtilisateur_Success_AvecMoq()
+        {
+            // Arrange
+            var original = new Utilisateur
+            {
+                UtilisateurId = 42,
+                Nom = "Ancien",
+                Prenom = "Utilisateur",
+                Mail = "ancien@mail.com",
+                Pwd = "Toto12345678!"
+            };
+            var modified = new Utilisateur
+            {
+                UtilisateurId = 42,
+                Nom = "Nouveau",
+                Prenom = "Utilisateur",
+                Mail = "nouveau@mail.com",
+                Pwd = "Toto12345678!"
+            };
+
+            var mockRepository = new Moq.Mock<IDataRepository<Utilisateur>>();
+            mockRepository.Setup(r => r.GetById(42)).Returns(original);
+            mockRepository.Setup(r => r.Update(original, modified))
+                          .Callback<Utilisateur, Utilisateur>((o, m) =>
+                          {
+                              // Simule l'effet de Update sur l'objet original
+                              o.Nom = m.Nom;
+                              o.Mail = m.Mail;
+                          });
+
+            var localController = new UtilisateursController(mockRepository.Object);
+
+            // Act
+            var actionResult = localController.PutUtilisateur(42, modified).Result;
+
+            // Assert
+            Assert.IsInstanceOfType(actionResult, typeof(NoContentResult));
+            mockRepository.Verify(r => r.GetById(42), Times.Once);
+            mockRepository.Verify(r => r.Update(original, modified), Times.Once);
+            Assert.AreEqual("Nouveau", original.Nom, "Le nom devrait être mis à jour");
+            Assert.AreEqual("nouveau@mail.com", original.Mail, "Le mail devrait être mis à jour");
         }
     }
 }
