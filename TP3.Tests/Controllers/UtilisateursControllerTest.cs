@@ -5,6 +5,7 @@ using TP3.Models.EntityFramework;
 using Microsoft.AspNetCore.Mvc;
 using System.Linq;
 using System.Collections.Generic;
+using Moq;
 using TP3.Models.DataManager;
 using TP3.Models.Repository;
 
@@ -38,6 +39,7 @@ namespace TP3.Tests.Controllers
         public void GetUtilisateurById_ExistingId_ReturnsUser()
         {
             var expected =  context.Utilisateurs.FirstOrDefault();
+            Assert.IsNotNull(expected, "La base de données doit contenir au moins un utilisateur");
             var result = controller.GetUtilisateurById(expected.UtilisateurId).Result.Value;
             Assert.AreEqual(expected.UtilisateurId, result.UtilisateurId);
         }
@@ -53,9 +55,10 @@ namespace TP3.Tests.Controllers
         public void GetUtilisateurByEmail_ExistingEmail_ReturnsUser()
         {
             var expected = context.Utilisateurs.FirstOrDefault();
+            Assert.IsNotNull(expected, "La base de données doit contenir au moins un utilisateur");
             var actionResult = controller.GetUtilisateurByEmail(expected.Mail).Result;
-            var okResult = actionResult.Result as OkObjectResult;
-            var result = okResult.Value as Utilisateur;
+            var result = actionResult.Value;
+            Assert.IsNotNull(result);
             Assert.AreEqual(expected.Mail, result.Mail);
         }
 
@@ -64,14 +67,15 @@ namespace TP3.Tests.Controllers
         public void GetUtilisateurByEmail_NonExistingEmail_ReturnsNotFound()
         {
             var result = controller.GetUtilisateurByEmail("notfound@email.com").Result;
-            Assert.IsInstanceOfType(result, typeof(NotFoundResult));
+
+            Assert.IsInstanceOfType(result.Result, typeof(NotFoundResult));
         }
 
         [TestMethod]
         public void PostUtilisateur_ModelValidated_CreationOK()
         {
 
-            int chiffre = 1200;
+            int chiffre = 1201;
             Utilisateur userAtester = new Utilisateur()
             {
                 Nom = "MACHIN",
@@ -90,6 +94,100 @@ namespace TP3.Tests.Controllers
             Utilisateur? userRecupere =  context.Utilisateurs.Where(u => u.Mail.ToUpper() == userAtester.Mail.ToUpper()).FirstOrDefault();
             userAtester.UtilisateurId = userRecupere.UtilisateurId;
             Assert.AreEqual(userRecupere, userAtester, "Utilisateurs pas identiques");
+        }
+    
+  [TestMethod]
+        public void PostUtilisateur_ModelValidated_CreationOK_AvecMoq()
+        {
+            // Arrange
+            var mockRepository = new Mock<IDataRepository<Utilisateur>>();
+            var userController = new UtilisateursController(mockRepository.Object);
+
+            Utilisateur user = new Utilisateur
+            {
+                Nom = "POISSON",
+                Prenom = "Pascal",
+                Mobile = "0102030405",
+                Mail = "poisson@gmail.com",
+                Pwd = "Toto12345678!",
+                Rue = "Chemin de Bellevue",
+                CodePostal = "74940",
+                Ville = "Annecy-le-Vieux",
+                Pays = "France"
+            };
+
+            // Act
+            var actionResult = userController.PostUtilisateur(user).Result;
+
+            // Assert
+            Assert.IsInstanceOfType(actionResult, typeof(ActionResult<Utilisateur>));
+            Assert.IsInstanceOfType(actionResult.Result, typeof(CreatedAtActionResult));
+            var result = actionResult.Result as CreatedAtActionResult;
+            Assert.IsInstanceOfType(result.Value, typeof(Utilisateur));
+            user.UtilisateurId = ((Utilisateur)result.Value).UtilisateurId;
+            Assert.AreEqual(user, (Utilisateur)result.Value);
+        }
+
+        [TestMethod]
+        public void GetUtilisateurById_ExistingId_ReturnsUser_AvecMoq()
+        {
+            // Arrange
+            Utilisateur user = new Utilisateur
+            {
+                UtilisateurId = 1,
+                Nom = "Calida",
+                Prenom = "Lilley",
+                Mail = "clilleymd@last.fm",
+                Pwd = "Toto12345678!"
+            };
+
+            var mockRepository = new Mock<IDataRepository<Utilisateur>>();
+            mockRepository.Setup(x => x.GetById(1)).Returns(user); // tu adaptes selon ta signature
+
+            var controller = new UtilisateursController(mockRepository.Object);
+
+            // Act
+            var actionResult = controller.GetUtilisateurById(1).Result;
+
+            // Assert
+            Assert.IsNotNull(actionResult.Value);
+            Assert.AreEqual(user, actionResult.Value);
+        }
+
+        [TestMethod]
+        public void GetUtilisateurById_UnknownId_ReturnsNotFound_AvecMoq()
+        {
+            var mockRepository = new Mock<IDataRepository<Utilisateur>>();
+            var controller = new UtilisateursController(mockRepository.Object);
+
+            // Act
+            var actionResult = controller.GetUtilisateurById(0).Result;
+
+            // Assert
+            Assert.IsInstanceOfType(actionResult.Result, typeof(NotFoundResult));
+        }
+
+        [TestMethod]
+        public void DeleteUtilisateurTest_AvecMoq()
+        {
+            // Arrange
+            Utilisateur user = new Utilisateur
+            {
+                UtilisateurId = 1,
+                Nom = "Test",
+                Prenom = "Delete"
+            };
+
+            var mockRepository = new Mock<IDataRepository<Utilisateur>>();
+            mockRepository.Setup(x => x.GetById(1)).Returns(user);
+
+            var controller = new UtilisateursController(mockRepository.Object);
+
+            // Act
+            var actionResult = controller.DeleteUtilisateur(1).Result;
+
+            // Assert
+            Assert.IsInstanceOfType(actionResult, typeof(NoContentResult));
         }
     }
 }

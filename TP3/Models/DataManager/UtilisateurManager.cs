@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TP3.Models.EntityFramework;
 using TP3.Models.Repository;
+using System.Threading.Tasks;
 
 namespace TP3.Models.DataManager;
 
@@ -59,4 +60,42 @@ public void Add(Utilisateur entity){
     seriesDbContext.Utilisateurs.Remove(utilisateur);
     seriesDbContext.SaveChanges();
 }
+
+// ===================== Méthodes asynchrones ajoutées =====================
+public async Task<ActionResult<Utilisateur>> GetByStringAsync(string mail)
+{
+    return await seriesDbContext.Utilisateurs.FirstOrDefaultAsync(u => u.Mail.ToUpper() == mail.ToUpper());
+}
+
+public async Task AddAsync(Utilisateur entity)
+{
+    await seriesDbContext.Utilisateurs.AddAsync(entity);
+    await seriesDbContext.SaveChangesAsync();
+}
+
+public async Task UpdateAsync(Utilisateur utilisateur, Utilisateur entity)
+{
+    seriesDbContext.Entry(utilisateur).State = EntityState.Modified;
+    utilisateur.UtilisateurId = entity.UtilisateurId;
+    utilisateur.Nom = entity.Nom;
+    utilisateur.Prenom = entity.Prenom;
+    utilisateur.Mail = entity.Mail;
+    utilisateur.Rue = entity.Rue;
+    utilisateur.CodePostal = entity.CodePostal;
+    utilisateur.Ville = entity.Ville;
+    utilisateur.Pays = entity.Pays;
+    utilisateur.Latitude = entity.Latitude;
+    utilisateur.Longitude = entity.Longitude;
+    utilisateur.Pwd = entity.Pwd;
+    utilisateur.Mobile = entity.Mobile;
+    utilisateur.NotesUtilisateur = entity.NotesUtilisateur;
+    await seriesDbContext.SaveChangesAsync();
+}
+
+public async Task DeleteAsync(Utilisateur utilisateur)
+{
+    seriesDbContext.Utilisateurs.Remove(utilisateur);
+    await seriesDbContext.SaveChangesAsync();
+}
+// ========================================================================
 }

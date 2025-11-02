@@ -59,8 +59,8 @@ namespace TP3.Controllers
         public async Task<ActionResult<Utilisateur>> GetUtilisateurByEmail(
             string email)
         {
-            var utilisateur = dataRepository.GetByString(email);
-            // var utilisateur = await _context.Utilisateurs.FirstOrDefaultAsync(e => e.Mail.ToUpper() == email.ToUpper());
+            // Passage à la version asynchrone du repository
+            var utilisateur = await dataRepository.GetByStringAsync(email);
 
             if (utilisateur == null)
             {
