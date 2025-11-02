@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using TP3.Models.EntityFramework;
 using TP3.Models.Repository;
 using System.Threading.Tasks;
+using TP3.Models.DTO; // ajout DTO
 
 namespace TP3.Models.DataManager;
 
@@ -96,6 +97,37 @@ public async Task DeleteAsync(Utilisateur utilisateur)
 {
     seriesDbContext.Utilisateurs.Remove(utilisateur);
     await seriesDbContext.SaveChangesAsync();
+}
+
+// Méthode DTO pour projection légère
+public async Task<IEnumerable<UtilisateurDTO>> GetAllDtoAsync()
+{
+    return await seriesDbContext!.Utilisateurs
+        .Select(u => new UtilisateurDTO
+        {
+            Id = u.UtilisateurId,
+            Nom = u.Nom,
+            Prenom = u.Prenom,
+            // Utilisation de la navigation pour calculer la moyenne; Average sur séquence nullable => null si vide
+            NoteMoyenne = u.NotesUtilisateur
+                .Select(n => (double?)n.Note)
+                .Average() ?? 0.0
+        })
+        .ToListAsync();
+}
+
+// Méthode DTO pour récupérer toutes les notations
+public async Task<IEnumerable<NotationDTO>> GetAllNotationsDtoAsync()
+{
+    return await seriesDbContext!.Utilisateurs
+        .SelectMany(u => u.NotesUtilisateur
+            .Select(n => new NotationDTO
+            {
+                NomUtilisateur = u.Nom,
+                TitreSerie = n.SerieNotee.Titre,
+                Note = n.Note
+            }))
+        .ToListAsync();
 }
 // ========================================================================
 }

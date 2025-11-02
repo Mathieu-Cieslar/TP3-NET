@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using TP3.Models.DataManager;
 using TP3.Models.EntityFramework;
 using TP3.Models.Repository;
+using TP3.Models.DTO; // ajout
 
 namespace TP3.Controllers
 {
@@ -129,6 +130,30 @@ namespace TP3.Controllers
 
             dataRepository.Delete(utilisateur.Value);
             return NoContent();
+        }
+
+        // GET: api/Utilisateurs/dto
+        [HttpGet("dto")]
+        public async Task<ActionResult<IEnumerable<UtilisateurDTO>>> GetUtilisateursDto()
+        {
+            if (dataRepository is UtilisateurManager mgr)
+            {
+                var dtos = await mgr.GetAllDtoAsync();
+                return Ok(dtos);
+            }
+            return StatusCode(StatusCodes.Status500InternalServerError, "Manager incompatible pour DTO");
+        }
+
+        // GET: api/Utilisateurs/notations/dto
+        [HttpGet("notations/dto")]
+        public async Task<ActionResult<IEnumerable<NotationDTO>>> GetNotationsDto()
+        {
+            if (dataRepository is UtilisateurManager mgr)
+            {
+                var dtos = await mgr.GetAllNotationsDtoAsync();
+                return Ok(dtos);
+            }
+            return StatusCode(StatusCodes.Status500InternalServerError, "Manager incompatible pour DTO");
         }
 
         // private bool UtilisateurExists(int id)

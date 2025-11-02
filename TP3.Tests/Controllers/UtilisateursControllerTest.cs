@@ -233,5 +233,72 @@ namespace TP3.Tests.Controllers
             Assert.AreEqual("Nouveau", original.Nom, "Le nom devrait être mis à jour");
             Assert.AreEqual("nouveau@mail.com", original.Mail, "Le mail devrait être mis à jour");
         }
+
+        [TestMethod]
+        public void GetUtilisateursDto_ReturnsListOfDto()
+        {
+            // Act
+            var actionResult = controller.GetUtilisateursDto().Result;
+
+            // Assert
+            Assert.IsNotNull(actionResult);
+            Assert.IsInstanceOfType(actionResult.Result, typeof(OkObjectResult));
+            var okResult = actionResult.Result as OkObjectResult;
+            Assert.IsNotNull(okResult);
+            Assert.IsInstanceOfType(okResult.Value, typeof(IEnumerable<TP3.Models.DTO.UtilisateurDTO>));
+        }
+
+        [TestMethod]
+        public void GetNotationsDto_ReturnsListOfNotationDto()
+        {
+            // Act
+            var actionResult = controller.GetNotationsDto().Result;
+
+            // Assert
+            Assert.IsNotNull(actionResult);
+            Assert.IsInstanceOfType(actionResult.Result, typeof(OkObjectResult));
+            var okResult = actionResult.Result as OkObjectResult;
+            Assert.IsNotNull(okResult);
+            Assert.IsInstanceOfType(okResult.Value, typeof(IEnumerable<TP3.Models.DTO.NotationDTO>));
+        }
+
+        [TestMethod]
+        public void GetUtilisateursDto_VerifyDtoStructure()
+        {
+            // Act
+            var actionResult = controller.GetUtilisateursDto().Result;
+            var okResult = actionResult.Result as OkObjectResult;
+            var dtos = okResult?.Value as IEnumerable<TP3.Models.DTO.UtilisateurDTO>;
+
+            // Assert
+            Assert.IsNotNull(dtos);
+            var dtoList = dtos.ToList();
+            if (dtoList.Count > 0)
+            {
+                var firstDto = dtoList.First();
+                Assert.IsNotNull(firstDto.Nom);
+                Assert.IsTrue(firstDto.NoteMoyenne >= 0.0);
+            }
+        }
+
+        [TestMethod]
+        public void GetNotationsDto_VerifyDtoStructure()
+        {
+            // Act
+            var actionResult = controller.GetNotationsDto().Result;
+            var okResult = actionResult.Result as OkObjectResult;
+            var dtos = okResult?.Value as IEnumerable<TP3.Models.DTO.NotationDTO>;
+
+            // Assert
+            Assert.IsNotNull(dtos);
+            var dtoList = dtos.ToList();
+            if (dtoList.Count > 0)
+            {
+                var firstDto = dtoList.First();
+                Assert.IsNotNull(firstDto.NomUtilisateur);
+                Assert.IsNotNull(firstDto.TitreSerie);
+                Assert.IsTrue(firstDto.Note >= 0 && firstDto.Note <= 5);
+            }
+        }
     }
 }
